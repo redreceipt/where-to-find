@@ -1,14 +1,14 @@
 {
   "name": "where-to-find",
   "version": "1.0.0",
-  "description": "Where to watch and read anything: streaming (JustWatch), Libby and Hoopla, with Goodreads and JustWatch list import.",
+  "description": "Where to watch and read anything: streaming (JustWatch), Libby and Hoopla.",
   "type": "module",
   "private": true,
   "license": "MIT",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node server.js",
-    "dev": "DEV_USER=dev:dev@example.com node --watch server.js",
+    "dev": "node --watch server.js",
     "test": "node --test"
   }
 }
