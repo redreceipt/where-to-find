@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Importing… · Where To Find</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><a class="brand" href="/"><img src="/favicon.svg" alt=""> Where To Find</a></header>
+  <main><h1>Import</h1><div class="box" id="msg">Waiting for your list…</div></main>
+  <script type="module">
+    // Receives a list from the Goodreads/JustWatch bookmarklet via postMessage,
+    // then saves it with this site's own login cookie.
+    const SOURCES = { 'https://www.goodreads.com': 'goodreads', 'https://www.justwatch.com': 'justwatch' };
+    const msg = document.getElementById('msg');
+    const show = (html) => { msg.innerHTML = html; };
+    const { user } = await (await fetch('/api/me')).json();
+    if (!user) {
+      show(`Log in first, then click the bookmark again. <a class="btn primary" href="/__exe.dev/login?redirect=/settings%23import">Log in</a>`);
+    } else {
+      let handled = false;
+      addEventListener('message', async (e) => {
+        const source = SOURCES[e.origin];
+        if (!source || handled || e.data?.type !== 'wtf-import' || e.data.source !== source || !Array.isArray(e.data.items)) return;
+        handled = true;
+        e.source.postMessage('wtf-ack', e.origin);
+        show(`Saving ${e.data.items.length} titles from ${source === 'goodreads' ? 'Goodreads' : 'JustWatch'}…`);
+        const res = await fetch('/api/import', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ source, items: e.data.items }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { show(`<span class="error">${data.error || 'Import failed.'}</span>`); return; }
+        show(`Imported ${data.imported} titles. <a class="btn primary" href="/lists?tab=${source === 'goodreads' ? 'books' : 'watch'}">See your list</a>`);
+      });
+    }
+  </script>
+</body>
+</html>

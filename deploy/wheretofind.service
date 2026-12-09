@@ -1,0 +1,16 @@
+[Unit]
+Description=Where To Find
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=exedev
+WorkingDirectory=/home/exedev/where-to-find
+Environment=PORT=8000
+Environment=DATA_DIR=/home/exedev/where-to-find-data
+ExecStart=/usr/local/bin/node server.js
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
