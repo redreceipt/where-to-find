@@ -40,6 +40,14 @@ button { font: inherit; padding: .5rem .9rem; border-radius: 9px; border: 1px so
 .chip.ok { background: var(--okbg); color: var(--ok); border-color: transparent; }
 .chip.wait { background: var(--waitbg); color: var(--wait); border-color: transparent; }
 details summary { cursor: pointer; font-size: .82rem; color: var(--muted); }
+.parents { flex: 1 1 100%; }
+.parents-body { margin-top: .5rem; }
+.parents-body h4 { margin: .8rem 0 .2rem; font-size: .92rem; display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.parents-body p { margin: .15rem 0 .4rem; font-size: .92rem; }
+.teaser { font-size: .72rem; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); }
+.dots i.on { background: var(--accent); border-color: var(--accent); }
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin: .6rem 0; }
