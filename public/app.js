@@ -58,6 +58,53 @@ function bookLines(b) {
   return html;
 }
 
+// ---- parents' guide: content details from Common Sense Media, no age verdict.
+// Loaded lazily the first time the fold opens, so search stays fast and CSM
+// is only hit for items actually opened.
+const KIND = { movie: 'Movie', show: 'TV', book: 'Book' };
+const parentsFold = (kind, title, year, author) => line('', `<details class="parents" data-kind="${kind}"
+  data-title="${esc(title)}" data-year="${year ?? ''}" data-author="${esc(author ?? '')}">
+  <summary>Parents’ guide</summary><div class="parents-body"></div></details>`);
+
+const dots = (score) => `<span class="dots" role="img" aria-label="${score} of 5">${[1, 2, 3, 4, 5]
+  .map((n) => `<i class="${n <= score ? 'on' : ''}"></i>`).join('')}</span>`;
+
+function guideHtml(g) {
+  const meta = [KIND[g.kind], g.year, g.rating, g.genre].filter(Boolean).join(' · ');
+  const chips = [g.rating, g.runtime, g.pages ? `${g.pages} pages` : null].filter(Boolean)
+    .map((c) => `<span class="chip">${esc(c)}</span>`).join('');
+  let html = `<div class="muted small">${esc(meta)}</div>`;
+  if (chips) html += `<div class="line">${chips}</div>`;
+  if (g.summary) html += `<h4>Parents need to know</h4><p>${esc(g.summary)}</p>`;
+  for (const c of g.categories) {
+    html += `<h4>${esc(c.name)}${c.teaser ? ` <span class="teaser">${esc(c.teaser.toUpperCase())}</span>` : ''} ${dots(c.score)}</h4>
+      <p>${esc(c.detail)}</p>`;
+  }
+  return html + `<p class="muted small">Content details from Common Sense Media. ${ext(g.url, 'Read the full review', '')}</p>`;
+}
+
+function wireParents(results) {
+  results.addEventListener('toggle', async (e) => {
+    const d = e.target;
+    if (!d.classList?.contains('parents') || !d.open || d.dataset.loaded) return;
+    d.dataset.loaded = '1';
+    const body = $('.parents-body', d);
+    body.innerHTML = '<p class="muted small">Loading…</p>';
+    const params = new URLSearchParams({
+      kind: d.dataset.kind, title: d.dataset.title, year: d.dataset.year, author: d.dataset.author,
+    });
+    try {
+      const { guide, error } = await api(`/api/parents?${params}`);
+      if (error) delete d.dataset.loaded; // unavailable: let a reopen retry
+      body.innerHTML = guide ? guideHtml(guide)
+        : `<p class="muted small">${esc(error || 'No parents’ guide found on Common Sense Media.')}</p>`;
+    } catch {
+      delete d.dataset.loaded;
+      body.innerHTML = '<p class="muted small">Parents’ guide unavailable right now.</p>';
+    }
+  }, true); // toggle does not bubble, so listen in the capture phase
+}
+
 // ---- library picker ----
 function libraryEditor(el, onChange) {
   let timer;
@@ -122,14 +169,15 @@ async function render() {
       html += '<h2>Movies & TV</h2>' + (watch.error ? `<p class="error">${esc(watch.error)}</p>`
         : watch.map((t) => `<div class="card">${cover(t.poster)}<div>
           <h3>${ext(t.url, esc(t.title), '')} <span class="muted small">${t.year ?? ''} · ${t.kind === 'show' ? 'TV' : 'Movie'}</span></h3>
-          ${watchLines(t)}</div></div>`).join('') || '<p class="muted">No matches.</p>');
+          ${watchLines(t)}${parentsFold(t.kind, t.title, t.year, '')}</div></div>`).join('') || '<p class="muted">No matches.</p>');
     }
     if (type !== 'watch') {
       html += '<h2>Books</h2>' + (books.map((b) => `<div class="card">${cover(b.cover)}<div>
-        <h3>${esc(b.title)}</h3><div class="muted small">${esc(b.author)}</div>${bookLines(b)}</div></div>`).join('')
+        <h3>${esc(b.title)}</h3><div class="muted small">${esc(b.author)}</div>${bookLines(b)}${parentsFold('book', b.title, null, b.author)}</div></div>`).join('')
         || '<p class="muted">No matches.</p>');
     }
     results.innerHTML = html;
+    wireParents(results);
   } catch (e) {
     results.innerHTML = `<p class="error">${esc(e.message)}</p>`;
   }

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { pruneCache } from './lib/db.js';
 import * as src from './lib/sources.js';
+import { lookupParents } from './lib/parents.js';
 
 const PORT = Number(process.env.PORT) || 8000;
 const PUBLIC = new URL('./public/', import.meta.url).pathname;
@@ -31,6 +32,22 @@ async function api(url) {
         type === 'watch' ? [] : src.searchBooks(term, libraries),
       ]);
       return { watch, books };
+    }
+    case '/api/parents': {
+      const kind = q.get('kind');
+      const title = str(q.get('title'), 120);
+      const author = str(q.get('author'), 120);
+      const y = Number(q.get('year'));
+      const year = y >= 1800 && y <= 2100 ? y : null;
+      if (!['movie', 'show', 'book'].includes(kind) || !title) return { guide: null };
+      try {
+        return { guide: await lookupParents({ kind, title, year, author }) };
+      } catch (e) {
+        // A CSM outage should not break the card: say unavailable, which
+        // the UI shows differently from "no guide found".
+        console.error('parents', kind, title, e.message);
+        return { guide: null, error: 'Parents’ guide unavailable right now.' };
+      }
     }
     default: throw new HttpError(404, 'Not found.');
   }
