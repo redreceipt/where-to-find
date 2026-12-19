@@ -46,11 +46,14 @@ Environment: `PORT` (default 8000), `DATA_DIR` (default `./data`).
 ```sh
 ssh wheretofind.exe.xyz
 git clone https://github.com/redreceipt/where-to-find && cd where-to-find
-sudo cp deploy/wheretofind.service /etc/systemd/system/ && sudo systemctl enable --now wheretofind
+sudo cp deploy/*.service deploy/*.timer /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo systemctl enable --now wheretofind wheretofind-deploy.timer
 ssh exe.dev share port wheretofind 8000 && ssh exe.dev share set-public wheretofind
 ```
 
-Update: `git pull && sudo systemctl restart wheretofind`.
+`wheretofind-deploy.timer` deploys `main` within a minute of its GitHub checks passing: it fast-forwards,
+reinstalls the unit files and restarts the server. A commit with failing checks is never deployed.
+Logs: `sudo journalctl -u wheretofind-deploy`.
 
 ## License
 

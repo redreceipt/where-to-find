@@ -1,0 +1,8 @@
+[Unit]
+Description=Check for Where To Find deploys every minute
+
+[Timer]
+OnCalendar=minutely
+
+[Install]
+WantedBy=timers.target
