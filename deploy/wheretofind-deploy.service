@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy Where To Find's main branch after CI passes
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=exedev
+ExecStart=/home/exedev/where-to-find/deploy/deploy.sh
